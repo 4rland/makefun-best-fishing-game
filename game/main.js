@@ -25,6 +25,9 @@ import {
   Banners,
 } from './ui.js';
 import { applyShot } from './shots.js';
+import { Tide } from './tide.js';
+import { Board } from './board.js';
+import { Records } from './records.js';
 
 const TAU = Math.PI * 2;
 const ROD_ORIGIN = { x: 1148, y: 712 };
@@ -55,6 +58,10 @@ export class Game {
     this.bite = new Bite();
     this.shop = new Shop();
     this.banners = new Banners();
+    this.tide = new Tide(seed);
+    this.board = new Board();
+    this.records = new Records();
+    this.dayNo = 0;
     this.phase = 'title';
     this.spotIndex = 0;
     this.hour = DAY_START;
@@ -128,6 +135,8 @@ export class Game {
     this.dayPageT = 0;
     this.castsUsed = 0;
     this.banners.items.length = 0;
+    this.dayNo += 1;
+    this.board.start(this.dayNo, this.rng);
     this.banners.push(`${this.spot.name} — ${this.spot.tag}`, 'plain', 640, 240);
   }
 
@@ -173,7 +182,8 @@ export class Game {
     this.float.depth = depth;
     const fish = pickSpecies(this.spot.id, this.hour, depth + this.tackle.lureDef.depthBias, this.rng, this.tackle.rarity);
     const interest = this.rng();
-    this.bite.begin(this.rng, this.tackle.strikeWindow, 0.6 + interest * 0.9);
+    const bitePressure = 0.6 + interest * 0.9 * this.tide.biteFactor;
+    this.bite.begin(this.rng, this.tackle.strikeWindow, Math.max(0.35, bitePressure));
     this.bite.attach(new Fish(fish, this.rng));
     this.phase = 'wait';
     this.lineOut = true;
@@ -198,6 +208,9 @@ export class Game {
     this.catchT = 0;
     this.phase = 'catch';
     this.banners.push(`${fish.species.name} · ${fish.kg.toFixed(2)} kg`, 'gold', 640, 470);
+    if (this.records.record(fish)) {
+      this.banners.push(`new best ${fish.species.name}`, 'good', 640, 500);
+    }
   }
 
   endDay() {
@@ -205,6 +218,11 @@ export class Game {
     this.dayPageT = 0;
     this.reelIn();
     this.phase = 'dayend';
+    const bonus = this.board.settle({ entries: this.log.entries, value: this.log.total });
+    if (bonus > 0) {
+      this.tackle.coins += bonus;
+      this.banners.push(`the board paid ${bonus} c`, 'gold', 640, 300);
+    }
     this.best = recordDay(
       this.restored,
       { value: this.log.total, catches: this.log.count, hour: this.hour, entries: this.log.entries },
@@ -290,14 +308,17 @@ export class Game {
 
   update(dt) {
     this.time += dt;
-    if (this.freeze) {
-      return;
-    }
     this.water.setSpot(this.spot);
     this.water.hour = this.hour;
     this.water.update(dt);
     this.banners.update(dt);
     this.shop.update(dt);
+    this.tide.update(dt, this.hour);
+    this.board.update(dt);
+    this.records.update(dt);
+    if (this.freeze) {
+      return;
+    }
     if (this.paused) return;
 
     if (this.phase !== 'title' && this.phase !== 'dayend') {
@@ -387,6 +408,7 @@ export class Game {
     ctx.clearRect(0, 0, 1280, 720);
     this.water.hour = this.hour;
     this.water.draw(ctx);
+    this.tide.draw(ctx, this.hour);
     this.drawLineAndFloat(ctx);
     this.drawFish(ctx);
 
@@ -415,6 +437,13 @@ export class Game {
     });
 
     this.log.drawTicker(ctx, 1010, 150);
+
+    if (this.phase !== 'title') {
+      this.board.draw(ctx, 16, 126);
+      this.records.draw(ctx, 16, 246);
+      this.tide.drawGauge(ctx, 16, 372);
+      this.records.drawFresh(ctx, 640, 590);
+    }
 
     if (this.phase === 'fight' && this.fight) drawTension(ctx, this.fight);
     if (this.phase === 'catch' && this.landed) drawCatchCard(ctx, this.landed, this.catchT);
