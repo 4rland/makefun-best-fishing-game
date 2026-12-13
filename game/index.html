@@ -49,7 +49,9 @@
 </head>
 <body>
 <div id="stage"><canvas id="sea" width="1280" height="720"></canvas></div>
-<div id="hint">space charge · release cast · space strike · r reel · s shop · 1-3 spot · esc menu</div>
-<script type="module" src="./main.js"></script>
+<script type="module">
+  import { boot } from './kelong.js';
+  boot(document.getElementById('sea'));
+</script>
 </body>
 </html>
