@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kelong Biru — a dawn-to-dusk fishing day</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #08131c;
+    --paper: #e8dcc0;
+    --paper-dim: #b9ab8d;
+    --gold: #d8a24a;
+    --sea: #123a4a;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #050a0f;
+    overflow: hidden;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    color: var(--paper);
+  }
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    image-rendering: auto;
+    box-shadow: 0 0 0 1px #000, 0 18px 60px rgba(0, 0, 0, 0.65);
+  }
+  #hint {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #4c6472;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="sea" width="1280" height="720"></canvas></div>
+<div id="hint">space charge · release cast · space strike · r reel · s shop · 1-3 spot · esc menu</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
